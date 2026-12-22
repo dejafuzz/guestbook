@@ -1,0 +1,10 @@
+# Tunnel "guestbook". File kredensial (credentials.json) TIDAK di-commit:
+# salin manual dari ~/.cloudflared/ae8b6c95-d60c-4332-b7a1-cd1cf2598e7b.json
+tunnel: ae8b6c95-d60c-4332-b7a1-cd1cf2598e7b
+credentials-file: /etc/cloudflared/credentials.json
+
+ingress:
+  - hostname: guestbook.dejafuz.store
+    service: http://web:80
+
+  - service: http_status:404

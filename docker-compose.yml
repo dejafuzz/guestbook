@@ -1,62 +1,70 @@
+# Production: app (PHP-FPM) + queue + web (nginx) + cloudflared (tunnel).
+# Database memakai PostgreSQL bersama (docker/postgres/), lewat network external "db_network":
+# jalankan stack postgres lebih dulu. Di .env: DB_HOST=postgres.
+# Tidak ada port yang dibuka ke publik; trafik masuk hanya lewat Cloudflare Tunnel.
+
+x-app: &app
+  image: guestbook-app
+  restart: unless-stopped
+  volumes:
+    - ./.env:/var/www/.env:ro
+    - storage:/var/www/storage
+  networks:
+    - guestbook
+    - db
+
 services:
 
+  # ─── Laravel (PHP-FPM) ──────────────────────────────────────────────────────
   app:
+    <<: *app
     build:
       context: .
-      dockerfile: Dockerfile
+      target: app
     container_name: guestbook_app
-    restart: unless-stopped
-    working_dir: /var/www
-    ports:
-      - "9000:9000" # Ekspos PHP-FPM ke host agar bisa diakses Nginx host
-    volumes:
-      - .:/var/www
-      - /var/www/public/build  # Jaga hasil build Vite dari Dockerfile, tidak ditimpa volume mount
-      - ./docker/php/local.ini:/usr/local/etc/php/conf.d/local.ini
-    networks:
-      - guestbook
-    depends_on:
-      - db
-
-  # ─── PostgreSQL ─────────────────────────────────────────────────────────────
-  db:
-    image: postgres:17-alpine
-    container_name: guestbook_db
-    restart: unless-stopped
-    environment:
-      POSTGRES_DB: ${DB_DATABASE:-guestbook}
-      POSTGRES_USER: ${DB_USERNAME:-postgres}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-secret}
-    volumes:
-      - pgdata:/var/lib/postgresql/data
-    # Port tidak diekspos ke host — hanya dapat diakses oleh container di network 'guestbook'
-    # Uncomment baris berikut jika perlu akses langsung dari host (misal: DBeaver, TablePlus):
-    # ports:
-    #   - "${DB_PORT:-5432}:5432"
-    networks:
-      - guestbook
 
   # ─── Queue Worker ──────────────────────────────────────────────────────────
   queue:
+    <<: *app
+    container_name: guestbook_queue
+    command: php artisan queue:work --sleep=3 --tries=3 --max-time=3600
+
+  # ─── nginx ─────────────────────────────────────────────────────────────────
+  web:
     build:
       context: .
-      dockerfile: Dockerfile
-    container_name: guestbook_queue
+      target: web
+    image: guestbook-web
+    container_name: guestbook_web
     restart: unless-stopped
-    working_dir: /var/www
-    command: php artisan queue:work --sleep=3 --tries=3 --max-time=3600
     volumes:
-      - .:/var/www
-    depends_on:
-      - db
+      - storage:/var/www/storage:ro   # untuk file upload (public/storage)
+    ports:
+      - "127.0.0.1:8080:80"           # hanya untuk cek dari dalam server (curl)
     networks:
       - guestbook
+    depends_on:
+      - app
 
+  # ─── Cloudflare Tunnel ─────────────────────────────────────────────────────
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: guestbook_tunnel
+    restart: unless-stopped
+    command: tunnel --no-autoupdate --config /etc/cloudflared/config.yml run
+    volumes:
+      - ./docker/cloudflared:/etc/cloudflared:ro
+    networks:
+      - guestbook
+    depends_on:
+      - web
 
 volumes:
-  pgdata:
-    driver: local
+  storage:
 
 networks:
   guestbook:
     driver: bridge
+  db:
+    name: db_network
+    external: true

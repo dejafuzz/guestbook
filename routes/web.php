@@ -18,9 +18,10 @@ use Illuminate\Support\Facades\Route;
 
 require __DIR__.'/auth.php';
 
-Route::get('/', function () {
-    return view('welcome');
-});
+// Route::get('/', function () {
+//     return view('welcome');
+// });
+Route::get('/', fn () => redirect()->route('login'));
 
 Route::get('/dashboard', function () {
     if (auth()->user()->isClient()) {

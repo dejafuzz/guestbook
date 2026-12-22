@@ -11,6 +11,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
+        $middleware->trustProxies(at: '*');
+
         $middleware->alias([
             'pin.receptionist' => \App\Http\Middleware\PinReceptionistMiddleware::class,
             'pin.souvenir' => \App\Http\Middleware\PinSouvenirMiddleware::class,

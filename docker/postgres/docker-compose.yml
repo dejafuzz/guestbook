@@ -1,0 +1,35 @@
+# PostgreSQL bersama (shared) untuk semua aplikasi di server.
+# Simpan terpisah di server, misalnya ~/postgres/, lalu: docker compose up -d
+#
+# Aplikasi lain terhubung lewat network "db_network" dengan host "postgres", port 5432.
+# Buat database + user terpisah untuk tiap aplikasi (lihat README.md).
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Isi POSTGRES_PASSWORD di .env}
+      TZ: Asia/Jakarta
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      # Hanya bisa diakses dari dalam server (backup, atau DBeaver via SSH tunnel)
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - db
+
+volumes:
+  pgdata:
+    name: postgres_data
+
+networks:
+  db:
+    name: db_network
