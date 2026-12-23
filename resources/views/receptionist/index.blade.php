@@ -111,7 +111,7 @@
                         <label class="block text-sm text-gray-600 mb-2">Jumlah tamu yang hadir</label>
                         <input type="number" id="modal-jumlah-hadir" min="1"
                             class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-center text-lg font-medium focus:outline-none focus:ring-2 focus:ring-gray-300" />
-                        <p class="text-xs text-gray-400 mt-1 text-center">Maksimal <span id="modal-max-hadir"></span> tamu</p>
+                        <p class="text-xs text-gray-400 mt-1 text-center">Undangan untuk <span id="modal-max-hadir"></span> orang</p>
                     </div>
 
                     <input type="hidden" id="modal-guest-id" />
@@ -209,7 +209,6 @@
     <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
     <script>
         let scanner = null;
-        let maxHadir = 1;
 
         // Scanner
         function openScanner() {
@@ -268,7 +267,6 @@
 
         // Modal check-in — bisa dipanggil dari QR scan maupun manual
         function openCheckinModal(guest) {
-            maxHadir = guest.jumlah_tamu;
 
             document.getElementById('modal-guest-id').value = guest.id;
             document.getElementById('modal-metode').value = guest.metode || 'manual';
@@ -281,7 +279,7 @@
 
             const input = document.getElementById('modal-jumlah-hadir');
             input.value = guest.jumlah_tamu;
-            input.max = guest.jumlah_tamu;
+            input.removeAttribute('max'); // jumlah hadir boleh melebihi jumlah undangan
             input.min = 1;
             document.getElementById('modal-max-hadir').textContent = guest.jumlah_tamu;
 
@@ -292,17 +290,6 @@
             document.getElementById('checkin-modal').classList.add('hidden');
         }
 
-        function incrementHadir() {
-            const input = document.getElementById('modal-jumlah-hadir');
-            const val = parseInt(input.value);
-            if (val < maxHadir) input.value = val + 1;
-        }
-
-        function decrementHadir() {
-            const input = document.getElementById('modal-jumlah-hadir');
-            const val = parseInt(input.value);
-            if (val > 1) input.value = val - 1;
-        }
 
         async function submitCheckin() {
             const guestId   = document.getElementById('modal-guest-id').value;
