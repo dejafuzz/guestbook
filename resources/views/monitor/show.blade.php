@@ -39,8 +39,9 @@
                 <p class="text-sm text-gray-400 mt-1">Total terdaftar</p>
             </div>
             <div class="bg-white rounded-2xl border border-gray-100 p-5">
-                <p class="text-3xl font-medium text-gray-800">{{ $stats['souvenir'] }}</p>
-                <p class="text-sm text-gray-400 mt-1">Souvenir diambil</p>
+                <p class="text-3xl font-medium text-gray-800">{{ $stats['jumlah_hadir'] }}</p>
+                <p class="text-sm text-gray-400 mt-1">Jumlah tamu hadir</p>
+                <p class="text-xs text-gray-400 mt-4">orang, dari {{ $stats['jumlah_diundang'] }} orang diundang</p>
             </div>
         </div>
 

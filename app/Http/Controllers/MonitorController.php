@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\CheckIn;
 use App\Models\Event;
 use Illuminate\Http\Request;
 
@@ -32,7 +33,9 @@ class MonitorController extends Controller
             'total' => $event->guests()->count(),
             'hadir' => $event->guests()->whereIn('status', ['hadir', 'souvenir_diambil'])->count(),
             'belum_hadir' => $event->guests()->where('status', 'terdaftar')->count(),
-            'souvenir' => $event->guests()->where('status', 'souvenir_diambil')->count(),
+            // Total orang yang datang, dari jumlah yang diinput usher saat check-in
+            'jumlah_hadir' => (int) CheckIn::whereIn('guest_id', $event->guests()->select('id'))->sum('jumlah_hadir'),
+            'jumlah_diundang' => (int) $event->guests()->sum('jumlah_tamu'),
         ];
 
         $stats['persentase'] = $stats['total'] > 0
